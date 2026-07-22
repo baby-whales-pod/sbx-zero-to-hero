@@ -1,2 +1,10 @@
 sandboxes/
-hello-sbx/
+hello-sbx/ # this is a git repository
+tiny-service/tiny-service
+
+shared-docs
+kits
+tools-kit.zip
+custom-template/
+my-copilot-tools.tar
+.vscode
