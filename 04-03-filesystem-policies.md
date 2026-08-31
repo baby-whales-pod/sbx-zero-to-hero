@@ -1,6 +1,9 @@
 # Local filesystem policies
 > `sbx` without ai governance policy
 
+> [!NOTE]
+> In this lesson you will inspect the filesystem policies that govern what a sandbox can read and write, understand the default "read anything, write anything" posture, and see how a read-only workspace is the practical, local way to restrict writes today.
+
 Just like **network policies** (`04-01`) control what a sandbox can reach on the network, **filesystem policies** describe what a sandbox is allowed to **read** and **write** on disk.
 
 There are two filesystem rule types:
@@ -16,11 +19,11 @@ By default, `sbx` ships two permissive **local** rules that apply to every sandb
 
 > ✋ **Local scope = read-only on the CLI here.** Unlike network rules, you cannot *add* custom `allow`/`deny` filesystem rules with `sbx policy allow/deny` (those subcommands only accept `network`). Custom filesystem restrictions are delivered by **remote governance policies**. Locally, the way you restrict what a sandbox can write is by mounting a workspace **read-only** — see `04-02-workspaces.md`.
 
-We reuse the sandbox from the previous lesson. If you removed it, recreate it:
+We reuse the sandbox from the previous lesson. 
+> If you removed it, recreate it
 
 ```bash
-sbx run copilot . ../shared-docs:ro --name copilot-workspaces
-sbx ls
+sbx run --name copilot-workspaces
 ```
 
 ## 1. Look at the filesystem policies in place
@@ -48,8 +51,7 @@ So the default posture is: **read anything, write anything** — *within the mou
 
 ## 3. Read-only workspace = a write restriction in practice
 
-In `04-02` the `:ro` workspace refused writes. That is the concrete, local
-filesystem control you have today:
+In `04-02` the `:ro` workspace refused writes. That is the concrete, local filesystem control you have today:
 
 ```bash
 # allowed: read the read-only workspace
@@ -68,8 +70,7 @@ Network decisions are logged and queryable:
 sbx policy log copilot-workspaces
 ```
 
-Filesystem policy **logging is not implemented yet** — this returns a notice,
-not entries:
+Filesystem policy **logging is not implemented yet** — this returns a notice, not entries:
 ```bash
 sbx policy log --type filesystem
 # -> filesystem policy log entries are not supported yet
