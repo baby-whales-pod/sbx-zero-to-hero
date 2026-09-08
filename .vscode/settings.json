@@ -44,30 +44,5 @@
     "[go]": {
         "editor.fontSize": 14,
     },
-  "workbench.colorCustomizations": {
-    "activityBar.activeBackground": "#fdfdfb",
-    "activityBar.background": "#fdfdfb",
-    "activityBar.foreground": "#15202b",
-    "activityBar.inactiveForeground": "#15202b99",
-    "activityBarBadge.background": "#80bfbf",
-    "activityBarBadge.foreground": "#15202b",
-    "commandCenter.border": "#15202b99",
-    "sash.hoverBorder": "#fdfdfb",
-    "statusBar.background": "#c3bde5",
-    "statusBar.foreground": "#15202b",
-    "statusBarItem.hoverBackground": "#c3bde5",
-    "statusBarItem.remoteBackground": "#6ea5b1",
-    "statusBarItem.remoteForeground": "#15202b",
-    "titleBar.activeBackground": "#c3bde5",
-    "titleBar.activeForeground": "#15202b",
-    "titleBar.inactiveBackground": "#c3bde5",
-    "titleBar.inactiveForeground": "#15202b99",
-    "activityBarTop.activeBackground": "#fdfdfb",
-    "activityBarTop.background": "#fdfdfb",
-    "activityBarTop.foreground": "#15202b",
-    "activityBarTop.inactiveForeground": "#15202b99",
-    "commandCenter.foreground": "#15202b",
-    "statusBar.debuggingBackground": "#c3bde5",
-    "statusBar.debuggingForeground": "#15202b"
-  },    
+    
 }

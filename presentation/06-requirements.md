@@ -63,6 +63,6 @@ style: |
 
 - Clone this repository: https://github.com/baby-whales-pod/sbx-zero-to-hero-copilot-edition
 - Install `sbx`, *In theory, it's already done, but it's better to have the latest version*. 
-  - `0.42.0-rc2` or `more`
-- GitHub account + Copilot account
+  - `v0.42.0`
+- GitHub account + Copilot account + the `gh` CLI
 - Docker Hub account (for login with `sbx`)

@@ -1,0 +1,18 @@
+agents:
+  root:
+    model: gemma
+    description: A local code agent, powered by a small LLM served by Docker Model Runner.
+    instruction: |
+      Your name is Bob. You are an expert Golang developer.
+
+    toolsets:
+      - type: shell      
+      - type: filesystem
+
+models:
+  # A local model served by Docker Model Runner (OpenAI-compatible API).
+  gemma:
+    provider: dmr
+    model: huggingface.co/unsloth/gemma-4-e2b-it-gguf:Q4_K_M
+    base_url: http://localhost:12434/engines/v1
+

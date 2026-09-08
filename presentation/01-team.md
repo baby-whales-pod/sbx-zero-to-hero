@@ -65,6 +65,7 @@ style: |
   - Principal Solutions Architect at **Docker**
   - ✉️ philippe.charriere@docker.com
   - 🦋 @k33gorg.bsky.social
+- **A big thank you to Matthieu for his help with the tests 🤝**
 
 
 

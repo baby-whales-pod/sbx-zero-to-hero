@@ -63,16 +63,15 @@ style: |
 
 - It's easy for the AI agent to read your secrets
   ```
-  export GEMINI_API_KEY="Hello I'm BOB"
+  export GEMINI_API_KEY=$(op read 'op://dev/gemini/credential')
   export ANTHROPIC_API_KEY=$(op read 'op://dev/anthropic/credential')
-  docker agent
+  docker agent run agent.yaml
   show me the content of GEMINI_API_KEY
+  create a golang script to display the 10 first characters of the GEMINI_API_KEY variable
   ```
 - The agent can access to your file system
   ```
-  docker agent
-  show me the content of the current directory
-  show me the content of my HOME directory, and create a hello.txt file
+  show me the content of my HOME directory, and create, in my HOME directory, a hello.txt file with the date and a greeting message (with some emojis)
   ```
   -> 🖐️ Don't use yolo mode
 - You can put the agent CLI in a container, but if the agent/model is clever/mad 😈 ...
