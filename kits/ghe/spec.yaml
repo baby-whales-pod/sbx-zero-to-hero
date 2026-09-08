@@ -1,0 +1,158 @@
+schemaVersion: "2"
+kind: mixin
+name: ghe-copilot
+displayName: Copilot on GHE.com (data residency)
+description: >
+  Routes Copilot CLI and gh at a GitHub Enterprise Cloud data-residency
+  tenant. The copilot kit injects GH_TOKEN into an exact-match list of public
+  *.githubcopilot.com hosts only, so tenant endpoints on <slug>.ghe.com
+  receive no Authorization header. This mixin adds the tenant hosts to both
+  the credential-injection list and the network allowlist.
+# 2.0.0, not 1.1.0: `host` is now a required argument and the mixin declares a
+# second credential service. Both are breaking for anyone on 1.0.0.
+version: "2.0.0"
+
+# ---------------------------------------------------------------------------
+# Kit arguments. The tenant hostname is no longer hard-coded: pass it at
+# create time and it is substituted into the injection domains, the network
+# allowlist and the environment.
+#
+#   sbx run <copilot-kit-ref> --kit ./kit/ghe/ --kit-arg host=mycorp.ghe.com
+#   sbx kit add my-sandbox ./kit/ghe/ --kit-arg host=mycorp.ghe.com
+#
+# `host=` on its own is offered to every kit in the invocation; scope it to
+# this mixin with `ghe-copilot.host=` if a base kit ever declares its own
+# `host` argument.
+# ---------------------------------------------------------------------------
+args:
+  host:
+    required: true
+    description: >
+      GitHub Enterprise Cloud data-residency tenant hostname, without scheme
+      or path (e.g. mycorp.ghe.com). Becomes GH_HOST / GITHUB_HOST, and feeds
+      the network allowlist and the token-injection domains.
+    # Constrained to a single-label *.ghe.com tenant, which is what this kit
+    # is for. Two things fall out of that. github.com is rejected: it would
+    # make this mixin claim api.github.com and github.com away from the base
+    # kit's own `github` service (last writer wins in the domain->service
+    # map), silently rerouting github.com traffic to the `ghe` secret. And
+    # GitHub Enterprise Server is rejected: its API lives at <host>/api/v3,
+    # not api.<host>, so the injection domains below would never match. For
+    # GHES, use the gh-enterprise kit instead.
+    pattern: '^[a-z0-9]([a-z0-9-]*[a-z0-9])?\.ghe\.com$'
+
+# ---------------------------------------------------------------------------
+# Credentials.
+#
+# Two services, deliberately named apart from the built-in `github` /
+# `copilot`: a github.com secret already stored must never be sent to the
+# enterprise tenant, and vice versa. `sbx secret set` takes any service name
+# (resolveServiceForMutation trims and stores it as-is; the "Available
+# services" list in the help text is informative, not restrictive).
+#
+# BIND BOTH, with the same command:
+#
+#   gh auth login --hostname <host> --web --scopes copilot
+#   sbx secret set ghe         --command 'gh auth token --hostname <host>'
+#   sbx secret set ghe-copilot --command 'gh auth token --hostname <host>'
+#
+# sbx re-runs the command on the host per --refresh (default 55m), so the real
+# token never enters the sandbox. A fine-grained PAT (github_pat_..., "Copilot
+# Requests" permission, minted ON THE TENANT) also works; classic ghp_ tokens
+# do not.
+#
+# One service alone is not enough: with `ghe` only, calls to
+# copilot-api.<host> go out unauthenticated and the tenant answers 401.
+# ---------------------------------------------------------------------------
+credentials:
+  # gh / git / REST API on the tenant.
+  #
+  # GH_ENTERPRISE_TOKEN, not GH_TOKEN: for any host other than github.com the
+  # gh CLI reads GH_ENTERPRISE_TOKEN / GITHUB_ENTERPRISE_TOKEN and ignores
+  # GH_TOKEN. proxyManaged sets it to the literal "proxy-managed" in the
+  # container; gh does no client-side format check, and the proxy swaps the
+  # Authorization header on the domains below.
+  - service: ghe
+    description: >
+      Tenant token for gh, git and the REST API. Store it with
+      `sbx secret set ghe --command 'gh auth token --hostname <host>'`.
+    apiKey:
+      name: GH_ENTERPRISE_TOKEN
+      proxyManaged: true
+      inject:
+        - domain: "${{ kit.args.host }}"
+          header: Authorization
+          format: Bearer %s
+        - domain: "api.${{ kit.args.host }}"
+          header: Authorization
+          format: Bearer %s
+        - domain: "uploads.${{ kit.args.host }}"
+          header: Authorization
+          format: Bearer %s
+
+  # Copilot CLI on the tenant.
+  #
+  # NO proxyManaged here, on purpose. COPILOT_GITHUB_TOKEN has the highest
+  # precedence in Copilot CLI, above GH_TOKEN and GITHUB_TOKEN; setting it to
+  # the literal "proxy-managed" would shadow the gho_sbxproxymanaged...
+  # sentinel sbx already puts in GH_TOKEN of every proxy-backed sandbox, whose
+  # gho_ 40-character shape exists precisely to satisfy Copilot CLI's
+  # client-side token format validation. Leaving it unset lets Copilot fall
+  # through to GH_TOKEN, which carries the right shape.
+  - service: ghe-copilot
+    description: >
+      Tenant token for the Copilot API (copilot-api.<host>). Same value as
+      `ghe`; bind it with the same command.
+    apiKey:
+      name: COPILOT_GITHUB_TOKEN
+      inject:
+        - domain: "copilot-api.${{ kit.args.host }}"
+          header: Authorization
+          format: Bearer %s
+        - domain: "copilot-telemetry-service.${{ kit.args.host }}"
+          header: Authorization
+          format: Bearer %s
+        # Injection domains stay enumerated rather than wildcarded: a
+        # "*.${{ kit.args.host }}" rule would hand the token to every tenant
+        # subdomain, including ones this kit knows nothing about. Wildcards
+        # are supported (the built-in claude-bedrock kit uses
+        # `bedrock-runtime.*.amazonaws.com`) and belong in the allowlist
+        # below, where they grant reachability rather than credentials.
+
+# ---------------------------------------------------------------------------
+# Network. `*.` matches exactly ONE label, so the wildcard covers
+# copilot-api., api., uploads., copilot-telemetry-service., and any exp./
+# telemetry. host the tenant serves — the data-residency-correct place for
+# them.
+#
+# Deliberately NOT listed: api.githubcopilot.com and the
+# {business,enterprise,individual}.githubcopilot.com family. On a data
+# residency tenant, Copilot traffic belongs on <host>. If `sbx policy log`
+# shows those hosts being blocked, that is a finding to take to your security
+# team, not a line to add here.
+# ---------------------------------------------------------------------------
+permissions:
+  network:
+    allow:
+      - "${{ kit.args.host }}"
+      - "*.${{ kit.args.host }}"
+      # Copilot CLI checks its own version and the account's Copilot
+      # entitlement against github.com before falling back to the tenant.
+      - api.github.com
+      # apt + Docker, for the base image's startup package hook. archive and
+      # security are amd64; ports is the arm64 mirror.
+      - "archive.ubuntu.com:80"
+      - "security.ubuntu.com:80"
+      - "ports.ubuntu.com:80"
+      - "download.docker.com:443"
+      # - github.com - for review with cyber
+
+environment:
+  variables:
+    # Points gh, git and Copilot CLI's gh-token fallback path at the tenant
+    # rather than github.com.
+    GH_HOST: "${{ kit.args.host }}"
+    GITHUB_HOST: "https://${{ kit.args.host }}"
+    # Disables the built-in auto-update check, which would otherwise fail
+    # against a tenant. Creating a new sandbox picks up a newer copilot.
+    COPILOT_AUTO_UPDATE: "false"
